@@ -18,7 +18,7 @@
       top: 50%; left: 50%;
       width: 10px; height: 10px;
       transform: translate(-50%, -50%);
-      border: 2px solid rgba(56, 189, 248, 0.85);
+      border: 2px solid rgba(56, 189, 248, 0.9);
       border-radius: 50%;
       pointer-events: none;
       z-index: 10;
@@ -28,43 +28,43 @@
       top: 16px; left: 16px; right: 16px;
       display: flex;
       justify-content: space-between;
+      gap: 10px;
       pointer-events: none;
       z-index: 10;
     }
     .pill {
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       padding: 8px 14px;
       border-radius: 999px;
       font-size: 0.9rem;
-      backdrop-filter: blur(6px);
     }
     #interactPrompt {
       position: fixed;
-      bottom: 80px; left: 50%;
+      bottom: 76px; left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.95);
       border: 1px solid #38bdf8;
       padding: 12px 22px;
       border-radius: 12px;
       font-size: 1rem;
       font-weight: 700;
       display: none;
+      cursor: pointer;
       z-index: 15;
     }
-    #startOverlay, #quizModal, #endModal {
+    #startOverlay, #quizModal, #endModal, #errBox {
       position: fixed;
       inset: 0;
-      background: rgba(7, 11, 20, 0.82);
+      background: rgba(7, 11, 20, 0.85);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 30;
-      backdrop-filter: blur(4px);
     }
-    #quizModal, #endModal { display: none; }
+    #quizModal, #endModal, #errBox { display: none; }
     .card {
-      width: min(92vw, 480px);
+      width: min(92vw, 490px);
       background: #141c33;
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 16px;
@@ -107,9 +107,9 @@
       position: fixed;
       bottom: 16px; left: 16px;
       font-size: 0.82rem;
-      color: #94a3b8;
-      background: rgba(15, 23, 42, 0.7);
-      padding: 6px 12px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.82);
+      padding: 7px 12px;
       border-radius: 8px;
       z-index: 10;
     }
@@ -121,5 +121,68 @@
     <div class="pill" id="progressPill">해제된 자물쇠: 0 / 10</div>
     <div class="pill" id="timerPill">경과 시간: 00:00</div>
   </div>
-  <div id="interactPrompt"></div>
-  <div class="controls-guide">이동: W A S D · 시점: 마우스 · 자물쇠 열기: E ·
+  <button id="interactPrompt" type="button"></button>
+  <div class="controls-guide">이동: W A S D (또는 방향키) · 시점: 마우스 드래그/잠금 · 열기: E 또는 버튼 클릭</div>
+
+  <div id="startOverlay">
+    <div class="card" style="text-align:center;">
+      <h2>🌙 새벽 04:00 학교 3D 탈출</h2>
+      <p>
+        복도와 각 구역을 걸어 다니며 빛나는 <b>10개의 중국어 자물쇠</b>를 모두 풀어 보세요.
+      </p>
+      <p style="font-size:0.86rem; color:#94a3b8;">
+        마우스 잠금이 막히는 환경에서도 <b>마우스 드래그</b>로 시점을 돌릴 수 있습니다.
+      </p>
+      <button class="btn-primary" id="startBtn" type="button">탐색 시작하기</button>
+    </div>
+  </div>
+
+  <div id="quizModal">
+    <div class="card">
+      <h2 id="quizRoom">장소</h2>
+      <p id="quizStory"></p>
+      <div class="question" id="quizQuestion"></div>
+      <input id="quizInput" type="text" placeholder="정답 입력 (한국어 또는 숫자)" autocomplete="off" />
+      <div class="btns">
+        <button class="btn-primary" id="submitBtn" type="button">자물쇠 해제</button>
+        <button class="btn-hint" id="hintBtn" type="button">힌트</button>
+        <button class="btn-close" id="closeBtn" type="button">닫기</button>
+      </div>
+      <div id="quizMsg"></div>
+    </div>
+  </div>
+
+  <div id="endModal">
+    <div class="card" style="text-align:center;">
+      <h2>🌅 새벽 학교 탈출 성공!</h2>
+      <p id="endText"></p>
+      <div style="background:#0b1020; border:1px dashed #22c55e; padding:12px; border-radius:10px; font-size:1.3rem; letter-spacing:2px; margin-bottom:16px;">
+        ESCAPE-10OK
+      </div>
+      <a class="btn-ok" href="https://script.google.com/macros/s/AKfycbxDw4ui22Eelm0quVrsA1amANf_uDevHvBDqKia3rkFf2cbv1jiFH7Lu-M3E-E7nfMl/exec" target="_blank" rel="noopener">
+        제출 페이지 열기
+      </a>
+    </div>
+  </div>
+
+  <div id="errBox">
+    <div class="card">
+      <h2>3D 로딩 오류</h2>
+      <p id="errText">브라우저에서 Three.js를 불러오지 못했습니다. 네트워크나 광고차단기를 확인해 주세요.</p>
+    </div>
+  </div>
+
+  <script type="module">
+    let THREE;
+    try {
+      THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+    } catch (e) {
+      document.getElementById("startOverlay").style.display = "none";
+      document.getElementById("errBox").style.display = "flex";
+      document.getElementById("errText").textContent = "Three.js 모듈 로드 실패: " + e.message;
+      throw e;
+    }
+
+    const STAGES = [
+      { id: 0, room: "교실 ①", x: -8, z: 14, story: "칠판 위 국기 그림 옆에서 빛나는 자물쇠를 발견했다.", question: "[1/10] 별 다섯 개가 달린 붉은 깃발(4글자)", answers: ["오성홍기"], hint: "중국 국기의 이름입니다." },
+      { id: 1, room: "과학실", x: 8, z: 14, story: "실험대 위 성조 그래프 중 ∨ 모양 곡선만 빛난다.", question: "[2/10] 낮게 내려갔다 올라
