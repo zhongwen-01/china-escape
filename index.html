@@ -1,505 +1,594 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>새벽 학교 3D 탈출 | 중국어 방탈출</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      overflow: hidden;
-      font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
-      background: #070b14;
-      color: #f1f5f9;
-      user-select: none;
-    }
-    canvas#view {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      display: block;
-    }
-    #crosshair {
-      position: fixed;
-      top: 50%; left: 50%;
-      width: 10px; height: 10px;
-      transform: translate(-50%, -50%);
-      border: 2px solid rgba(56, 189, 248, 0.9);
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 10;
-    }
-    #hud {
-      position: fixed;
-      top: 16px; left: 16px; right: 16px;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      pointer-events: none;
-      z-index: 10;
-    }
-    .pill {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-    }
-    #interactPrompt {
-      position: fixed;
-      bottom: 76px; left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid #38bdf8;
-      color: #f8fafc;
-      padding: 12px 22px;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 700;
-      display: none;
-      cursor: pointer;
-      z-index: 15;
-    }
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(7, 11, 20, 0.86);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 30;
-    }
-    .overlay.show { display: flex; }
-    .card {
-      width: min(92vw, 490px);
-      background: #141c33;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 16px;
-      padding: 26px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-    }
-    .card h2 { font-size: 1.35rem; margin-bottom: 10px; color: #38bdf8; }
-    .card p { color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; font-size: 0.95rem; }
-    .question { font-size: 1.1rem; font-weight: 700; color: #fff; margin: 14px 0; }
-    input[type="text"] {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0b1020;
-      color: #fff;
-      font-size: 1rem;
-      margin-bottom: 12px;
-    }
-    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    button, .btn-ok {
-      padding: 11px 16px;
-      border-radius: 10px;
-      border: none;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 0.95rem;
-      text-decoration: none;
-      display: inline-block;
-    }
-    .btn-primary { background: #38bdf8; color: #061326; }
-    .btn-hint { background: #334155; color: #f1f5f9; }
-    .btn-close { background: #475569; color: #fff; margin-left: auto; }
-    .btn-ok { background: #22c55e; color: #052e16; }
-    #quizMsg { margin-top: 10px; min-height: 22px; font-size: 0.92rem; }
-    .ok { color: #4ade80; }
-    .err { color: #f87171; }
-    .hint { color: #fbbf24; }
-    .controls-guide {
-      position: fixed;
-      bottom: 16px; left: 16px;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      background: rgba(15, 23, 42, 0.82);
-      padding: 7px 12px;
-      border-radius: 8px;
-      z-index: 10;
-    }
-    #debugErr {
-      position: fixed;
-      bottom: 16px; right: 16px;
-      max-width: 360px;
-      background: rgba(127, 29, 29, 0.92);
-      color: #fecaca;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      display: none;
-      z-index: 50;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>새벽 학교 3D 탈출 | 중국어 방탈출</title>
+<style>
+  :root {
+    --bg: #070d1b;
+    --panel: rgba(15, 23, 42, 0.9);
+    --line: rgba(148, 163, 184, 0.28);
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --err: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif; user-select: none; }
+  body { display: flex; flex-direction: column; }
+
+  header {
+    height: 48px;
+    padding: 0 12px;
+    background: #0b1326;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .title { font-weight: 800; font-size: 0.98rem; color: #7dd3fc; white-space: nowrap; }
+  #place { background: #16223d; border: 1px solid rgba(56,189,248,0.35); padding: 3px 10px; border-radius: 999px; font-size: 0.82rem; white-space: nowrap; }
+  .spacer { flex: 1; }
+  header button {
+    background: #1e293b; color: var(--text); border: 1px solid var(--line);
+    padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  header button:hover { border-color: var(--accent); }
+
+  #stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #fit { position: relative; flex: 1; min-height: 0; }
+  #frame { position: relative; width: 100%; height: 100%; overflow: hidden; background: #070c1a; }
+  canvas#game { width: 100%; height: 100%; display: block; }
+
+  #hud {
+    position: absolute; top: 12px; left: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none; z-index: 10; max-width: 260px;
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; font-size: 0.83rem; backdrop-filter: blur(6px);
+  }
+  .person { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .line { display: flex; justify-content: space-between; gap: 12px; margin-top: 3px; color: var(--muted); }
+  .line strong { color: var(--text); }
+  .mission b { color: #7dd3fc; display: block; margin-bottom: 3px; }
+
+  #notice {
+    position: absolute; top: 12px; right: 12px;
+    background: var(--panel); border: 1px solid rgba(56,189,248,0.45);
+    padding: 8px 14px; border-radius: 10px; font-size: 0.85rem; z-index: 10;
+  }
+  #interactBtn {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95); border: 2px solid var(--accent); color: #fff;
+    padding: 10px 20px; border-radius: 12px; font-size: 0.95rem; font-weight: 800;
+    cursor: pointer; display: none; z-index: 15;
+  }
+
+  #controls {
+    background: #0b1326; border-top: 1px solid var(--line);
+    padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+  }
+  .ctrl-info { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  #pads { display: flex; align-items: center; gap: 14px; }
+  .dpad.round {
+    position: relative; width: 96px; height: 96px; border-radius: 50%;
+    background: #142038; border: 1px solid var(--line);
+  }
+  .dpad.round span.w { position: absolute; font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+  .dpad.round .up { top: 6px; left: 50%; transform: translateX(-50%); }
+  .dpad.round .down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .dpad.round .left { left: 8px; top: 50%; transform: translateY(-50%); }
+  .dpad.round .right { right: 8px; top: 50%; transform: translateY(-50%); }
+  .dpad.round .hub {
+    position: absolute; width: 34px; height: 34px; border-radius: 50%;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: var(--accent); cursor: grab;
+  }
+  .dpad.cross { display: none; flex-direction: column; align-items: center; gap: 4px; }
+  .dpad.cross > div { display: flex; gap: 4px; }
+  .dpad.cross button {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line);
+    background: #1e293b; color: var(--text); font-weight: 800; cursor: pointer;
+  }
+  body.cross-pad .dpad.round { display: none; }
+  body.cross-pad .dpad.cross { display: flex; }
+  #eBtn {
+    width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--accent);
+    background: #0ea5e9; color: #051120; font-size: 1.1rem; font-weight: 900; cursor: pointer;
+  }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+  }
+  .modal.show { display: flex; }
+  .box {
+    width: min(94vw, 500px); background: #131d36; border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .head b { font-size: 1.1rem; color: #7dd3fc; }
+  .num { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
+  .head button { background: #334155; color: #fff; border: none; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-weight: 700; }
+  .q { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; line-height: 1.5; }
+  .hintbox { font-size: 0.88rem; color: #fbbf24; min-height: 20px; margin-bottom: 10px; }
+  input.ans {
+    width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #475569;
+    background: #091021; color: #fff; font-size: 1rem; margin-bottom: 12px;
+  }
+  .feed { min-height: 22px; font-size: 0.9rem; margin-bottom: 10px; }
+  .ok { color: #4ade80; }
+  .err { color: #f87171; }
+  .row-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .okbtn {
+    background: var(--accent); color: #051324; border: none; border-radius: 10px;
+    padding: 10px 16px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  .okbtn.gray { background: #334155; color: #fff; }
+  .okbtn.green { background: var(--ok); color: #052e16; }
+  .rlist { max-height: 280px; overflow: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+  .ritem { background: #0b1326; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; }
+
+  #mark {
+    position: fixed; inset: 0; pointer-events: none; display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  #mark.show { display: flex; }
+  .mk { font-size: 5rem; font-weight: 900; text-shadow: 0 0 28px rgba(0,0,0,0.8); }
+  .mk.o { color: #4ade80; }
+  .mk.x { color: #f87171; }
+
+  #win {
+    position: fixed; inset: 0; background: radial-gradient(circle at top, #172a54, #060b16);
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 60; padding: 16px;
+  }
+  #win.show { display: flex; }
+  .cert { background: #fefce8; color: #1e293b; border: 8px double #ca8a04; border-radius: 18px; padding: 28px 32px; width: min(92vw, 480px); text-align: center; }
+  .ctitle { font-size: 1.9rem; font-weight: 900; letter-spacing: 8px; color: #854d0e; margin-bottom: 10px; }
+  .cname { font-size: 1.25rem; font-weight: 800; margin-bottom: 10px; }
+  .cbody { font-size: 0.96rem; line-height: 1.65; margin-bottom: 14px; }
+  .cfoot { display: flex; justify-content: space-between; font-size: 0.88rem; color: #64748b; }
+  .cbtns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+</style>
 </head>
 <body>
-  <canvas id="view"></canvas>
-  <div id="crosshair"></div>
-  <div id="hud">
-    <div class="pill" id="progressPill">해제된 자물쇠: 0 / 10</div>
-    <div class="pill" id="timerPill">경과 시간: 00:00</div>
-  </div>
-  <button id="interactPrompt" type="button"></button>
-  <div class="controls-guide">이동: W A S D (방향키) · 시점: 마우스 드래그/잠금 · 열기: E 또는 버튼 클릭</div>
-  <div id="debugErr"></div>
+<header>
+  <div class="title">🌙 새벽 학교 3D 탈출</div>
+  <div id="place">복도 입구</div>
+  <div class="spacer"></div>
+  <button id="reviewBtn" type="button">📖 복습</button>
+  <button id="padBtn" type="button">🎮 원형</button>
+  <button id="resetBtn" type="button">처음부터</button>
+</header>
 
-  <div id="startOverlay" class="overlay show">
-    <div class="card" style="text-align:center;">
-      <h2>🌙 새벽 04:00 학교 3D 탈출</h2>
-      <p>
-        새벽 복도와 구역을 걸어 다니며 빛나는 <b>10개의 중국어 자물쇠</b>를 모두 풀어 보세요.
-      </p>
-      <p style="font-size:0.86rem; color:#94a3b8;">
-        <b>W A S D</b>로 이동하고, 화면을 <b>드래그</b>하거나 마우스 잠금으로 둘러보세요.
-      </p>
-      <button class="btn-primary" id="startBtn" type="button">탐색 시작하기</button>
-    </div>
-  </div>
-
-  <div id="quizModal" class="overlay">
-    <div class="card">
-      <h2 id="quizRoom">장소</h2>
-      <p id="quizStory"></p>
-      <div class="question" id="quizQuestion"></div>
-      <input id="quizInput" type="text" placeholder="정답 입력 (한국어 또는 숫자)" autocomplete="off" />
-      <div class="btns">
-        <button class="btn-primary" id="submitBtn" type="button">자물쇠 해제</button>
-        <button class="btn-hint" id="hintBtn" type="button">힌트</button>
-        <button class="btn-close" id="closeBtn" type="button">닫기</button>
+<main id="stage">
+  <div id="fit">
+    <div id="frame">
+      <canvas id="game"></canvas>
+      <div id="hud">
+        <div class="panel">
+          <div class="person">
+            <div class="dot"></div>
+            <div><b>학생</b><br><small style="color:var(--muted)">중2 중국어 탐험</small></div>
+          </div>
+          <div class="line">푼 문제 <strong id="progress">0 / 10</strong></div>
+          <div class="line">경과 시간 <strong id="timer">00:00</strong></div>
+          <div class="line">현재 위치 <strong id="where">복도 입구</strong></div>
+        </div>
+        <div class="panel mission">
+          <b>현재 미션</b>
+          <div id="mission">교실·과학실·급식실·음악실·미술실·강당·화장실의 자물쇠 10개를 푸세요.</div>
+        </div>
       </div>
-      <div id="quizMsg"></div>
+      <div id="notice">W A S D 이동 · 드래그 시점 · E 퀴즈</div>
+      <button id="interactBtn" type="button"></button>
     </div>
   </div>
 
-  <div id="endModal" class="overlay">
-    <div class="card" style="text-align:center;">
-      <h2>🌅 새벽 학교 탈출 성공!</h2>
-      <p id="endText"></p>
-      <div style="background:#0b1020; border:1px dashed #22c55e; padding:12px; border-radius:10px; font-size:1.3rem; letter-spacing:2px; margin-bottom:16px;">
-        ESCAPE-10OK
+  <div id="controls">
+    <div class="ctrl-info">
+      이동: <b>W A S D</b> / 방향키 / 패드 · 시점: <b>마우스 드래그</b> · 자물쇠: <b>E</b>
+    </div>
+    <div id="pads">
+      <div id="dpadRound" class="dpad round">
+        <span class="w up">▲</span>
+        <span class="w down">▼</span>
+        <span class="w left">◀</span>
+        <span class="w right">▶</span>
+        <span class="hub" id="joyKnob"></span>
       </div>
-      <a class="btn-ok" href="https://script.google.com/macros/s/AKfycbxDw4ui22Eelm0quVrsA1amANf_uDevHvBDqKia3rkFf2cbv1jiFH7Lu-M3E-E7nfMl/exec" target="_blank" rel="noopener">
-        제출 페이지 열기
-      </a>
+      <div id="dpadCross" class="dpad cross">
+        <button data-key="ArrowUp" type="button">▲</button>
+        <div>
+          <button data-key="ArrowLeft" type="button">◀</button>
+          <button data-key="ArrowDown" type="button">▼</button>
+          <button data-key="ArrowRight" type="button">▶</button>
+        </div>
+      </div>
+      <button id="eBtn" type="button">E</button>
     </div>
   </div>
+</main>
 
-  <script>
-    (function () {
-      const debugErr = document.getElementById("debugErr");
-      function showErr(msg) {
-        debugErr.style.display = "block";
-        debugErr.textContent = "오류: " + msg;
-      }
-      window.addEventListener("error", (e) => showErr(e.message || "스크립트 오류"));
-      window.addEventListener("unhandledrejection", (e) => showErr(String(e.reason || "비동기 오류")));
+<!-- 시작 안내 모달 -->
+<div id="startModal" class="modal show">
+  <div class="box">
+    <div class="head"><b>🌙 새벽 04:00 학교 3D 탈출</b></div>
+    <p class="q" style="font-size:0.96rem;font-weight:500;color:#cbd5e1;">
+      잠긴 학교를 탈출하려면 7개 구역에 숨겨진 <b>10개의 중국어 자물쇠</b>를 모두 열어야 합니다. 정답은 한국어 또는 숫자로 입력하세요.
+    </p>
+    <div class="row-btns">
+      <button id="startGo" class="okbtn" type="button">탐색 시작하기</button>
+    </div>
+  </div>
+</div>
 
-      const STAGES = [
-        { id: 0, room: "교실 ①", x: -7, z: 13, story: "칠판 위 국기 그림 옆에서 빛나는 자물쇠를 발견했다.", question: "[1/10] 별 다섯 개가 달린 붉은 깃발(4글자)", answers: ["오성홍기"], hint: "중국 국기의 이름입니다." },
-        { id: 1, room: "과학실", x: 7, z: 13, story: "실험대 위 성조 그래프 중 ∨ 모양 곡선만 빛난다.", question: "[2/10] 낮게 내려갔다 올라가는 성조는 제몇 성일까요? (숫자)", answers: ["3", "3성", "제3성", "삼", "삼성"], hint: "1~4성 중 세 번째 성조예요." },
-        { id: 2, room: "급식실 ①", x: -7, z: 6, story: "식판 아래 메모에 'mǎ là tàng'이 적혀 있다.", question: "[3/10] 얼얼하고 매운 중국 국물 요리(3글자)", answers: ["마라탕"], hint: "학습지 발음 연습에 나오는 메뉴입니다." },
-        { id: 3, room: "음악실", x: 7, z: 6, story: "피아노 옆에 'xièxie'에 대한 응답 메모가 붙어 있다.", question: "[4/10] 감사 인사에 답할 때 쓰는 말(예: 천만에요)", answers: ["천만에요", "별말씀을", "괜찮아", "괜찮아요", "사양마세요"], hint: "부담 갖지 말라는 뜻의 한국어 표현." },
-        { id: 4, room: "미술실", x: -7, z: -1, story: "캔버스에 'Wǒ shì Hánguó rén.' 문장이 적혀 있다.", question: "[5/10] 이 문장에서 국적을 나타내는 말(3글자)", answers: ["한국인"], hint: "Hánguó rén의 뜻입니다." },
-        { id: 5, room: "강당 ①", x: 7, z: -1, story: "조명 제어판에 'shéi' 자물쇠가 걸려 있다.", question: "[6/10] 사람을 물을 때 쓰는 의문사(2글자)", answers: ["누구"], hint: "Tā shì shéi? (그는 ___이니?)" },
-        { id: 6, room: "화장실", x: -7, z: -8, story: "거울 옆 달력에 'xīngqīrì'가 흐릿하게 보인다.", question: "[7/10] 이 병음이 뜻하는 요일(3글자)", answers: ["일요일"], hint: "xīngqītiān과 같은 뜻입니다." },
-        { id: 7, room: "교실 ②", x: -7, z: -15, story: "교탁 서랍 안쪽에 지도 조각이 끼어 있다.", question: "[8/10] 중국의 수도 이름(3글자)", answers: ["베이징"], hint: "전통과 현대가 공존하는 도시입니다." },
-        { id: 8, room: "급식실 ②", x: 7, z: -8, story: "냉장고 자물쇠에 'bā + jiǔ' 메모가 붙어 있다.", question: "[9/10] bā와 jiǔ가 뜻하는 숫자의 합(숫자)", answers: ["17", "십칠"], hint: "8 + 9를 계산해 보세요." },
-        { id: 9, room: "강당 ②", x: 7, z: -15, story: "비상구 안내 장치 앞에 'dàjiā'라고 적혀 있다.", question: "[10/10] dàjiā가 뜻하는 말(3글자)", answers: ["여러분"], hint: "수업 시작할 때 부르는 호칭입니다." }
-      ];
+<!-- 문제 모달 -->
+<div id="quizModal" class="modal">
+  <div class="box">
+    <div class="head">
+      <b id="quizTitle">문제</b>
+      <span class="num" id="quizNum">1 / 10</span>
+      <button id="quizClose" type="button">×</button>
+    </div>
+    <div class="q" id="quizQ"></div>
+    <div class="hintbox" id="quizHint"></div>
+    <input id="quizInput" class="ans" type="text" autocomplete="off" placeholder="정답 입력 (한국어 또는 숫자)">
+    <div class="feed" id="quizFeed"></div>
+    <div class="row-btns">
+      <button id="hintBtn" class="okbtn gray" type="button">힌트</button>
+      <button id="quizOk" class="okbtn" type="button">확인</button>
+    </div>
+  </div>
+</div>
 
-      const canvas = document.getElementById("view");
-      const ctx = canvas.getContext("2d");
-      let W = 0, H = 0;
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = window.innerWidth || 800;
-        H = window.innerHeight || 600;
-        canvas.width = Math.floor(W * dpr);
-        canvas.height = Math.floor(H * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      resize();
-      window.addEventListener("resize", resize);
+<!-- 복습 모달 -->
+<div id="reviewModal" class="modal">
+  <div class="box">
+    <div class="head"><b>📖 푼 문제 다시 보기</b><button id="reviewClose" type="button">×</button></div>
+    <div class="hintbox" id="reviewSum"></div>
+    <div class="rlist" id="reviewList"></div>
+    <div class="row-btns"><button id="reviewOk" class="okbtn" type="button">닫기</button></div>
+  </div>
+</div>
 
-      const cleared = Array(STAGES.length).fill(false);
-      let activeStage = null;
-      let modalOpen = false;
-      let started = false;
-      let elapsed = 0;
+<!-- O / X 연출 -->
+<div id="mark"><div class="mk" id="markTxt">O</div></div>
 
-      const player = { x: 0, y: 1.7, z: 20, yaw: 0, pitch: 0 };
-      const keys = Object.create(null);
-      let isLocked = false, dragging = false, lastX = 0, lastY = 0;
+<!-- 표창장 엔딩 -->
+<div id="win">
+  <div class="cert">
+    <div class="ctitle">표 창 장</div>
+    <div class="cname">새벽 학교 탈출자</div>
+    <div class="cbody" id="winBody">10개의 중국어 자물쇠를 모두 풀고 새벽 학교를 탈출했습니다!</div>
+    <div class="cfoot">
+      <span id="winTime"></span>
+      <span>🏅</span>
+    </div>
+  </div>
+  <div class="cbtns">
+    <button id="winReview" class="okbtn">📖 문제 복습하기</button>
+    <a class="okbtn green" href="https://script.google.com/macros/s/AKfycbxDw4ui22Eelm0quVrsA1amANf_uDevHvBDqKia3rkFf2cbv1jiFH7Lu-M3E-E7nfMl/exec" target="_blank" rel="noopener">제출 페이지 열기</a>
+    <button id="winRestart" class="okbtn gray" type="button">🔄 처음부터 다시하기</button>
+  </div>
+</div>
 
-      const pillars = [];
-      for (let z = -18; z <= 18; z += 6) {
-        pillars.push({ x: -3.2, z }, { x: 3.2, z });
-      }
+<script>
+(() => {
+  const STAGES = [
+    { id: 0, room: "교실 ①", x: -7, z: 13, q: "[1/10] 별 다섯 개가 달린 붉은 깃발(4글자)", ans: ["오성홍기"], hint: "중국 국기의 이름입니다." },
+    { id: 1, room: "과학실", x: 7, z: 13, q: "[2/10] 낮게 내려갔다 올라가는 성조는 제몇 성일까요? (숫자)", ans: ["3", "3성", "제3성", "삼", "삼성"], hint: "1~4성 중 세 번째 성조예요." },
+    { id: 2, room: "급식실 ①", x: -7, z: 6, q: "[3/10] 얼얼하고 매운 중국 국물 요리(3글자)", ans: ["마라탕"], hint: "학습지 발음 연습에 나오는 메뉴입니다." },
+    { id: 3, room: "음악실", x: 7, z: 6, q: "[4/10] 감사 인사에 답할 때 쓰는 말(예: 천만에요)", ans: ["천만에요", "별말씀을", "괜찮아", "괜찮아요", "사양마세요"], hint: "부담 갖지 말라는 뜻의 한국어 표현." },
+    { id: 4, room: "미술실", x: -7, z: -1, q: "[5/10] 'Wǒ shì Hánguó rén.'에서 국적을 나타내는 말(3글자)", ans: ["한국인"], hint: "Hánguó rén의 뜻입니다." },
+    { id: 5, room: "강당 ①", x: 7, z: -1, q: "[6/10] 사람을 물을 때 쓰는 의문사(2글자)", ans: ["누구"], hint: "Tā shì shéi? (그는 ___이니?)" },
+    { id: 6, room: "화장실", x: -7, z: -8, q: "[7/10] 'xīngqīrì'가 뜻하는 요일(3글자)", ans: ["일요일"], hint: "xīngqītiān과 같은 뜻입니다." },
+    { id: 7, room: "교실 ②", x: -7, z: -15, q: "[8/10] 중국의 수도 이름(3글자)", ans: ["베이징"], hint: "전통과 현대가 공존하는 도시입니다." },
+    { id: 8, room: "급식실 ②", x: 7, z: -8, q: "[9/10] 'bā + jiǔ'가 뜻하는 숫자의 합(숫자)", ans: ["17", "십칠"], hint: "8 + 9를 계산해 보세요." },
+    { id: 9, room: "강당 ②", x: 7, z: -15, q: "[10/10] 'dàjiā'가 뜻하는 말(3글자)", ans: ["여러분"], hint: "수업 시작할 때 부르는 호칭입니다." }
+  ];
 
-      function project(wx, wy, wz) {
-        const dx = wx - player.x;
-        const dy = wy - player.y;
-        const dz = wz - player.z;
-        const cosY = Math.cos(-player.yaw), sinY = Math.sin(-player.yaw);
-        const rx = dx * cosY - dz * sinY;
-        const rz = dx * sinY + dz * cosY;
-        const cosP = Math.cos(-player.pitch), sinP = Math.sin(-player.pitch);
-        const ry = dy * cosP - rz * sinP;
-        const zCam = dy * sinP + rz * cosP;
-        if (zCam <= 0.2) return null;
-        const fov = Math.min(W, H) * 0.85;
-        return { x: W / 2 + (rx / zCam) * fov, y: H / 2 - (ry / zCam) * fov, z: zCam };
-      }
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  let W = 0, H = 0;
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(300, rect.width);
+    H = Math.max(200, rect.height);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
 
-      function drawBox3D(cx, cy, cz, size, color, stroke) {
-        const h = size / 2;
-        const corners = [
-          [-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],
-          [-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]
-        ].map(([ox,oy,oz]) => project(cx+ox, cy+oy, cz+oz));
-        if (corners.some(p => !p)) return;
-        const faces = [
-          [0,1,2,3], [4,5,6,7], [0,1,5,4],
-          [2,3,7,6], [1,2,6,5], [0,3,7,4]
-        ];
-        faces.sort((a,b) => (corners[b[0]].z + corners[b[2]].z) - (corners[a[0]].z + corners[a[2]].z));
-        for (const f of faces) {
-          ctx.beginPath();
-          ctx.moveTo(corners[f[0]].x, corners[f[0]].y);
-          for (let i = 1; i < 4; i++) ctx.lineTo(corners[f[i]].x, corners[f[i]].y);
-          ctx.closePath();
-          ctx.fillStyle = color;
-          ctx.fill();
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
+  const cleared = Array(STAGES.length).fill(false);
+  const player = { x: 0, y: 1.7, z: 20, yaw: 0, pitch: 0 };
+  const keys = Object.create(null);
+  const padMove = { x: 0, y: 0 };
+  let started = false, modalOpen = false, activeStage = null, elapsed = 0;
+  let dragging = false, lastX = 0, lastY = 0;
+
+  const pillars = [];
+  for (let z = -18; z <= 18; z += 6) pillars.push({ x: -3.2, z }, { x: 3.2, z });
+
+  function project(wx, wy, wz) {
+    const dx = wx - player.x, dy = wy - player.y, dz = wz - player.z;
+    const cosY = Math.cos(-player.yaw), sinY = Math.sin(-player.yaw);
+    const rx = dx * cosY - dz * sinY, rz = dx * sinY + dz * cosY;
+    const cosP = Math.cos(-player.pitch), sinP = Math.sin(-player.pitch);
+    const ry = dy * cosP - rz * sinP, zCam = dy * sinP + rz * cosP;
+    if (zCam <= 0.2) return null;
+    const fov = Math.min(W, H) * 0.85;
+    return { x: W / 2 + (rx / zCam) * fov, y: H / 2 - (ry / zCam) * fov, z: zCam };
+  }
+
+  function drawBox3D(cx, cy, cz, size, fill, stroke) {
+    const h = size / 2;
+    const pts = [
+      [-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],
+      [-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]
+    ].map(([ox,oy,oz]) => project(cx+ox, cy+oy, cz+oz));
+    if (pts.some(p => !p)) return;
+    const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]];
+    faces.sort((a,b) => (pts[b[0]].z + pts[b[2]].z) - (pts[a[0]].z + pts[a[2]].z));
+    for (const f of faces) {
+      ctx.beginPath();
+      ctx.moveTo(pts[f[0]].x, pts[f[0]].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(pts[f[i]].x, pts[f[i]].y);
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+  }
+
+  function fmtTime(sec) {
+    return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+  }
+  function norm(s) {
+    return s.replace(/\s+/g, "").replace(/^제/, "").replace(/성$/, "").toLowerCase().trim();
+  }
+  function showMark(isOk) {
+    const el = document.getElementById("mark");
+    const txt = document.getElementById("markTxt");
+    txt.textContent = isOk ? "O" : "X";
+    txt.className = "mk " + (isOk ? "o" : "x");
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 550);
+  }
+
+  const startModal = document.getElementById("startModal");
+  const quizModal = document.getElementById("quizModal");
+  const reviewModal = document.getElementById("reviewModal");
+  const interactBtn = document.getElementById("interactBtn");
+
+  document.getElementById("startGo").addEventListener("click", () => {
+    started = true;
+    startModal.classList.remove("show");
+  });
+
+  document.getElementById("padBtn").addEventListener("click", (e) => {
+    const isCross = document.body.classList.toggle("cross-pad");
+    e.currentTarget.textContent = isCross ? "🎮 십자" : "🎮 원형";
+  });
+
+  function resetGame() {
+    cleared.fill(false);
+    player.x = 0; player.z = 20; player.yaw = 0; player.pitch = 0;
+    elapsed = 0;
+    document.getElementById("progress").textContent = "0 / 10";
+    document.getElementById("timer").textContent = "00:00";
+    document.getElementById("win").classList.remove("show");
+  }
+  document.getElementById("resetBtn").addEventListener("click", resetGame);
+  document.getElementById("winRestart").addEventListener("click", resetGame);
+
+  function openQuiz(st) {
+    modalOpen = true;
+    document.getElementById("quizTitle").textContent = st.room;
+    document.getElementById("quizNum").textContent = `${st.id + 1} / 10`;
+    document.getElementById("quizQ").textContent = st.q;
+    document.getElementById("quizHint").textContent = "";
+    document.getElementById("quizFeed").textContent = "";
+    const inp = document.getElementById("quizInput");
+    inp.value = "";
+    quizModal.classList.add("show");
+    setTimeout(() => inp.focus(), 40);
+  }
+  function closeQuiz() { modalOpen = false; quizModal.classList.remove("show"); }
+  document.getElementById("quizClose").addEventListener("click", closeQuiz);
+  interactBtn.addEventListener("click", () => { if (activeStage && !modalOpen) openQuiz(activeStage); });
+  document.getElementById("eBtn").addEventListener("click", () => { if (activeStage && !modalOpen) openQuiz(activeStage); });
+
+  document.getElementById("hintBtn").addEventListener("click", () => {
+    if (activeStage) document.getElementById("quizHint").textContent = "힌트: " + activeStage.hint;
+  });
+
+  function checkQuiz() {
+    if (!activeStage) return;
+    const raw = document.getElementById("quizInput").value.trim();
+    if (!raw) return;
+    const ok = activeStage.ans.some(a => norm(a) === norm(raw));
+    const feed = document.getElementById("quizFeed");
+    showMark(ok);
+    if (ok) {
+      cleared[activeStage.id] = true;
+      const cnt = cleared.filter(Boolean).length;
+      document.getElementById("progress").textContent = `${cnt} / 10`;
+      feed.className = "feed ok";
+      feed.textContent = "정답! 자물쇠가 해제되었습니다.";
+      setTimeout(() => {
+        closeQuiz();
+        if (cleared.every(Boolean)) {
+          document.getElementById("winTime").textContent = `탈출 기록: ${fmtTime(elapsed)}`;
+          document.getElementById("win").classList.add("show");
+        }
+      }, 500);
+    } else {
+      feed.className = "feed err";
+      feed.textContent = "정답이 아닙니다. 힌트를 눌러 보세요.";
+    }
+  }
+  document.getElementById("quizOk").addEventListener("click", checkQuiz);
+  document.getElementById("quizInput").addEventListener("keydown", e => { if (e.key === "Enter") checkQuiz(); });
+
+  function openReview() {
+    const list = document.getElementById("reviewList");
+    const cnt = cleared.filter(Boolean).length;
+    document.getElementById("reviewSum").textContent = `해제한 문제: ${cnt} / 10`;
+    list.innerHTML = STAGES.map(s =>
+      `<div class="ritem"><b>${cleared[s.id] ? "✅" : "⬜"} ${s.room}</b><br>${s.q}<br><span style="color:#7dd3fc">정답: ${s.ans[0]}</span></div>`
+    ).join("");
+    reviewModal.classList.add("show");
+  }
+  document.getElementById("reviewBtn").addEventListener("click", openReview);
+  document.getElementById("winReview").addEventListener("click", openReview);
+  document.getElementById("reviewClose").addEventListener("click", () => reviewModal.classList.remove("show"));
+  document.getElementById("reviewOk").addEventListener("click", () => reviewModal.classList.remove("show"));
+
+  // 키보드 & 패드
+  window.addEventListener("keydown", e => {
+    keys[e.code] = true;
+    if (e.code === "KeyE" && started && !modalOpen && activeStage) openQuiz(activeStage);
+    if (e.code === "Escape" && modalOpen) closeQuiz();
+  });
+  window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+  document.querySelectorAll("#dpadCross button").forEach(btn => {
+    const k = btn.dataset.key;
+    btn.addEventListener("pointerdown", () => { keys[k] = true; });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev => btn.addEventListener(ev, () => { keys[k] = false; }));
+  });
+
+  // 원형 조이스틱
+  const joyHub = document.getElementById("joyKnob");
+  let joyActive = false;
+  joyHub.addEventListener("pointerdown", () => { joyActive = true; });
+  window.addEventListener("pointerup", () => { joyActive = false; padMove.x = 0; padMove.y = 0; joyHub.style.transform = "translate(-50%,-50%)"; });
+  window.addEventListener("pointermove", e => {
+    if (!joyActive) return;
+    const r = joyHub.parentElement.getBoundingClientRect();
+    const dx = Math.max(-30, Math.min(30, e.clientX - (r.left + r.width / 2)));
+    const dy = Math.max(-30, Math.min(30, e.clientY - (r.top + r.height / 2)));
+    padMove.x = dx / 30;
+    padMove.y = dy / 30;
+    joyHub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  });
+
+  // 마우스 드래그 시점
+  canvas.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener("mouseup", () => { dragging = false; });
+  window.addEventListener("mousemove", e => {
+    if (!dragging || modalOpen || !started) return;
+    player.yaw -= (e.clientX - lastX) * 0.0055;
+    player.pitch -= (e.clientY - lastY) * 0.0055;
+    player.pitch = Math.max(-0.85, Math.min(0.85, player.pitch));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+
+  setInterval(() => {
+    if (started && !modalOpen && !cleared.every(Boolean)) {
+      elapsed++;
+      document.getElementById("timer").textContent = fmtTime(elapsed);
+    }
+  }, 1000);
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    if (started && !modalOpen) {
+      const speed = 7.5 * dt;
+      const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+      const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+      let moveF = padMove.y < -0.2 ? -padMove.y : 0;
+      let moveB = padMove.y > 0.2 ? padMove.y : 0;
+      let moveR = padMove.x > 0.2 ? padMove.x : 0;
+      let moveL = padMove.x < -0.2 ? -padMove.x : 0;
+      if (keys["KeyW"] || keys["ArrowUp"]) moveF = 1;
+      if (keys["KeyS"] || keys["ArrowDown"]) moveB = 1;
+      if (keys["KeyD"] || keys["ArrowRight"]) moveR = 1;
+      if (keys["KeyA"] || keys["ArrowLeft"]) moveL = 1;
+      player.x += (fx * (moveF - moveB) + rx * (moveR - moveL)) * speed;
+      player.z += (fz * (moveF - moveB) + rz * (moveR - moveL)) * speed;
+      player.x = Math.max(-11.5, Math.min(11.5, player.x));
+      player.z = Math.max(-21, Math.min(22, player.z));
+    }
+
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#070c1a"); grad.addColorStop(0.5, "#15223e");
+    grad.addColorStop(0.5, "#0d1424"); grad.addColorStop(1, "#18243b");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(148,163,184,0.18)"; ctx.lineWidth = 1;
+    for (let gx = -12; gx <= 12; gx += 3) {
+      const p1 = project(gx, 0, -22), p2 = project(gx, 0, 22);
+      if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+    }
+    for (let gz = -21; gz <= 21; gz += 3) {
+      const p1 = project(-12, 0, gz), p2 = project(12, 0, gz);
+      if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+    }
+
+    const items = [
+      ...pillars.map(p => ({ d: Math.hypot(p.x - player.x, p.z - player.z), t: "p", p })),
+      ...STAGES.map(s => ({ d: Math.hypot(s.x - player.x, s.z - player.z), t: "s", s }))
+    ].sort((a,b) => b.d - a.d);
+
+    for (const it of items) {
+      if (it.t === "p") {
+        const b = project(it.p.x, 0, it.p.z), t = project(it.p.x, 3.8, it.p.z);
+        if (b && t) {
+          const w = Math.max(8, 180 / b.z);
+          ctx.fillStyle = "rgba(30,41,59,0.85)";
+          ctx.fillRect(t.x - w/2, t.y, w, b.y - t.y);
+          ctx.strokeStyle = "rgba(100,116,139,0.45)";
+          ctx.strokeRect(t.x - w/2, t.y, w, b.y - t.y);
+        }
+      } else {
+        const s = it.s, ok = cleared[s.id], bob = Math.sin(now * 0.003 + s.id) * 0.14;
+        drawBox3D(s.x, 1.3 + bob, s.z, 1.05, ok ? "rgba(34,197,94,0.75)" : "rgba(56,189,248,0.75)", ok ? "#86efac" : "#bae6fd");
+        const lbl = project(s.x, 2.35 + bob, s.z);
+        if (lbl && lbl.z < 36) {
+          ctx.font = `bold ${Math.round(14 * Math.max(0.55, Math.min(1.25, 11 / lbl.z)))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = ok ? "#86efac" : "#7dd3fc";
+          ctx.fillText(`${ok ? "🔓" : "🔒"} ${s.room}`, lbl.x, lbl.y);
         }
       }
+    }
 
-      const startOverlay = document.getElementById("startOverlay");
-      const quizModal = document.getElementById("quizModal");
-      const endModal = document.getElementById("endModal");
-      const interactPrompt = document.getElementById("interactPrompt");
-      const progressPill = document.getElementById("progressPill");
-      const timerPill = document.getElementById("timerPill");
-      const quizInput = document.getElementById("quizInput");
-      const quizMsg = document.getElementById("quizMsg");
+    let closest = null, minD = 4.2;
+    for (const s of STAGES) {
+      if (cleared[s.id]) continue;
+      const d = Math.hypot(s.x - player.x, s.z - player.z);
+      if (d < minD) { minD = d; closest = s; }
+    }
+    activeStage = closest;
+    const locName = activeStage ? activeStage.room : "학교 복도";
+    document.getElementById("place").textContent = locName;
+    document.getElementById("where").textContent = locName;
 
-      function tryLockPointer() {
-        try {
-          if (canvas.requestPointerLock) {
-            const p = canvas.requestPointerLock();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          }
-        } catch (_) {}
-      }
+    if (activeStage && !modalOpen) {
+      interactBtn.style.display = "block";
+      interactBtn.textContent = `[E] ${activeStage.room} 자물쇠 열기`;
+    } else {
+      interactBtn.style.display = "none";
+    }
 
-      function tryUnlockPointer() {
-        try {
-          if (document.exitPointerLock) {
-            const p = document.exitPointerLock();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          }
-        } catch (_) {}
-      }
-
-      document.getElementById("startBtn").addEventListener("click", () => {
-        started = true;
-        startOverlay.classList.remove("show");
-        tryLockPointer();
-      });
-
-      window.addEventListener("keydown", (e) => {
-        keys[e.code] = true;
-        if (e.code === "KeyE" && started && !modalOpen && activeStage) openQuiz(activeStage);
-        if (e.code === "Escape" && modalOpen) closeQuiz();
-      });
-      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-      canvas.addEventListener("mousedown", (e) => {
-        if (!started || modalOpen) return;
-        dragging = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        tryLockPointer();
-      });
-      window.addEventListener("mouseup", () => { dragging = false; });
-      window.addEventListener("mousemove", (e) => {
-        if (!started || modalOpen) return;
-        if (isLocked) {
-          player.yaw -= (e.movementX || 0) * 0.0025;
-          player.pitch -= (e.movementY || 0) * 0.0025;
-        } else if (dragging) {
-          player.yaw -= (e.clientX - lastX) * 0.0055;
-          player.pitch -= (e.clientY - lastY) * 0.0055;
-          lastX = e.clientX;
-          lastY = e.clientY;
-        }
-        player.pitch = Math.max(-0.85, Math.min(0.85, player.pitch));
-      });
-      document.addEventListener("pointerlockchange", () => {
-        isLocked = document.pointerLockElement === canvas;
-      });
-
-      interactPrompt.addEventListener("click", () => {
-        if (activeStage && !modalOpen) openQuiz(activeStage);
-      });
-
-      function openQuiz(st) {
-        modalOpen = true;
-        dragging = false;
-        tryUnlockPointer();
-        document.getElementById("quizRoom").textContent = st.room;
-        document.getElementById("quizStory").textContent = st.story;
-        document.getElementById("quizQuestion").textContent = st.question;
-        quizInput.value = "";
-        quizMsg.className = "";
-        quizMsg.textContent = "";
-        quizModal.classList.add("show");
-        setTimeout(() => quizInput.focus(), 50);
-      }
-      function closeQuiz() {
-        modalOpen = false;
-        quizModal.classList.remove("show");
-      }
-
-      function normalizeAnswer(str) {
-        return str.replace(/\s+/g, "").replace(/^제/, "").replace(/성$/, "").toLowerCase().trim();
-      }
-
-      function checkAnswer() {
-        if (!activeStage) return;
-        const val = normalizeAnswer(quizInput.value);
-        if (!val) return;
-        const ok = activeStage.answers.some((a) => normalizeAnswer(a) === val);
-        if (ok) {
-          cleared[activeStage.id] = true;
-          progressPill.textContent = `해제된 자물쇠: ${cleared.filter(Boolean).length} / 10`;
-          quizMsg.className = "ok";
-          quizMsg.textContent = "정답! 자물쇠가 해제되었습니다.";
-          setTimeout(() => {
-            closeQuiz();
-            if (cleared.every(Boolean)) {
-              const m = String(Math.floor(elapsed / 60)).padStart(2, "0");
-              const s = String(elapsed % 60).padStart(2, "0");
-              document.getElementById("endText").textContent = `10개의 중국어 자물쇠를 모두 풀었습니다! (기록: ${m}:${s})`;
-              endModal.classList.add("show");
-            }
-          }, 500);
-        } else {
-          quizMsg.className = "err";
-          quizMsg.textContent = "정답이 아닙니다. 힌트를 확인해 보세요.";
-        }
-      }
-
-      document.getElementById("submitBtn").addEventListener("click", checkAnswer);
-      quizInput.addEventListener("keydown", (e) => { if (e.key === "Enter") checkAnswer(); });
-      document.getElementById("hintBtn").addEventListener("click", () => {
-        if (!activeStage) return;
-        quizMsg.className = "hint";
-        quizMsg.textContent = "힌트: " + activeStage.hint;
-      });
-      document.getElementById("closeBtn").addEventListener("click", closeQuiz);
-
-      setInterval(() => {
-        if (started && !modalOpen && !cleared.every(Boolean)) {
-          elapsed++;
-          const m = String(Math.floor(elapsed / 60)).padStart(2, "0");
-          const s = String(elapsed % 60).padStart(2, "0");
-          timerPill.textContent = `경과 시간: ${m}:${s}`;
-        }
-      }, 1000);
-
-      let lastTime = performance.now();
-      function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.05);
-        lastTime = now;
-
-        if (started && !modalOpen) {
-          const speed = 7.5 * dt;
-          const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
-          const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
-          if (keys["KeyW"] || keys["ArrowUp"]) { player.x += fx * speed; player.z += fz * speed; }
-          if (keys["KeyS"] || keys["ArrowDown"]) { player.x -= fx * speed; player.z -= fz * speed; }
-          if (keys["KeyA"] || keys["ArrowLeft"]) { player.x -= rx * speed; player.z -= rz * speed; }
-          if (keys["KeyD"] || keys["ArrowRight"]) { player.x += rx * speed; player.z += rz * speed; }
-          player.x = Math.max(-11.5, Math.min(11.5, player.x));
-          player.z = Math.max(-21, Math.min(22, player.z));
-        }
-
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-        skyGrad.addColorStop(0, "#070c1a");
-        skyGrad.addColorStop(0.5, "#15223e");
-        skyGrad.addColorStop(0.5, "#0d1424");
-        skyGrad.addColorStop(1, "#18243b");
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
-        ctx.lineWidth = 1;
-        for (let gx = -12; gx <= 12; gx += 3) {
-          const p1 = project(gx, 0, -22), p2 = project(gx, 0, 22);
-          if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
-        }
-        for (let gz = -21; gz <= 21; gz += 3) {
-          const p1 = project(-12, 0, gz), p2 = project(12, 0, gz);
-          if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
-        }
-
-        const drawables = [
-          ...pillars.map((p) => ({ dist: Math.hypot(p.x - player.x, p.z - player.z), type: "pillar", p })),
-          ...STAGES.map((st) => ({ dist: Math.hypot(st.x - player.x, st.z - player.z), type: "stage", st }))
-        ].sort((a, b) => b.dist - a.dist);
-
-        for (const item of drawables) {
-          if (item.type === "pillar") {
-            const bot = project(item.p.x, 0, item.p.z), top = project(item.p.x, 3.8, item.p.z);
-            if (bot && top) {
-              const w = Math.max(8, 180 / bot.z);
-              ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
-              ctx.fillRect(top.x - w / 2, top.y, w, bot.y - top.y);
-              ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
-              ctx.strokeRect(top.x - w / 2, top.y, w, bot.y - top.y);
-            }
-          } else {
-            const st = item.st, isOk = cleared[st.id], bob = Math.sin(now * 0.003 + st.id) * 0.14;
-            drawBox3D(
-              st.x, 1.3 + bob, st.z, 1.05,
-              isOk ? "rgba(34, 197, 94, 0.72)" : "rgba(56, 189, 248, 0.72)",
-              isOk ? "#86efac" : "#bae6fd"
-            );
-            const lbl = project(st.x, 2.35 + bob, st.z);
-            if (lbl && lbl.z < 36) {
-              const scale = Math.max(0.55, Math.min(1.25, 11 / lbl.z));
-              ctx.font = `bold ${Math.round(14 * scale)}px sans-serif`;
-              ctx.textAlign = "center";
-              ctx.fillStyle = isOk ? "#86efac" : "#7dd3fc";
-              ctx.fillText(`${isOk ? "🔓" : "🔒"} ${st.room}`, lbl.x, lbl.y);
-            }
-          }
-        }
-
-        let closest = null, minDist = 4.2;
-        for (const st of STAGES) {
-          if (cleared[st.id]) continue;
-          const d = Math.hypot(st.x - player.x, st.z - player.z);
-          if (d < minDist) { minDist = d; closest = st; }
-        }
-        activeStage = closest;
-        if (activeStage && !modalOpen) {
-          interactPrompt.style.display = "block";
-          interactPrompt.textContent = `[E] 또는 클릭: ${activeStage.room} 자물쇠 열기`;
-        } else {
-          interactPrompt.style.display = "none";
-        }
-
-        requestAnimationFrame(loop);
-      }
-      requestAnimationFrame(loop);
-    })();
-  </script>
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
