@@ -3,298 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>새벽 학교 탈출 | 중국어 방탈출 (10문제)</title>
+  <title>새벽 학교 3D 탈출 | 중국어 방탈출</title>
   <style>
-    :root {
-      --bg: #0b1020;
-      --card: #141c33;
-      --card-2: #1c2747;
-      --text: #eef2ff;
-      --muted: #9fb0d9;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --err: #ef4444;
-    }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
+      overflow: hidden;
       font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
-      background: radial-gradient(circle at top, #18254a, var(--bg) 60%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 20px;
+      background: #070b14;
+      color: #f1f5f9;
+      user-select: none;
     }
-    .wrap { max-width: 820px; margin: 0 auto; }
-    header {
-      background: rgba(20, 28, 51, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
+    #crosshair {
+      position: fixed;
+      top: 50%; left: 50%;
+      width: 10px; height: 10px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(56, 189, 248, 0.85);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
     }
-    h1 { margin: 0 0 8px; font-size: 1.45rem; }
-    .sub { color: var(--muted); font-size: 0.95rem; line-height: 1.5; margin: 0; }
-    .hud { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 0.9rem; }
+    #hud {
+      position: fixed;
+      top: 16px; left: 16px; right: 16px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
     .pill {
-      background: var(--card-2);
-      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.9rem;
+      backdrop-filter: blur(6px);
     }
-    .map {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
-      gap: 8px;
-      margin-bottom: 16px;
+    #interactPrompt {
+      position: fixed;
+      bottom: 80px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #38bdf8;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      display: none;
+      z-index: 15;
     }
-    .room-btn {
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 10px;
-      padding: 10px 6px;
-      font-size: 0.82rem;
-      cursor: pointer;
+    #startOverlay, #quizModal, #endModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      backdrop-filter: blur(4px);
     }
-    .room-btn.active { border-color: var(--accent); color: var(--text); font-weight: 700; }
-    .room-btn.cleared { border-color: var(--ok); color: #86efac; }
-    .panel {
-      background: var(--card);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+    #quizModal, #endModal { display: none; }
+    .card {
+      width: min(92vw, 480px);
+      background: #141c33;
+      border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 16px;
-      padding: 24px;
+      padding: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
     }
-    .room-tag { color: var(--accent); font-weight: 700; font-size: 0.9rem; }
-    .story { color: var(--muted); line-height: 1.6; margin: 8px 0 18px; }
-    .question { font-size: 1.15rem; font-weight: 600; margin-bottom: 14px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .card h2 { font-size: 1.35rem; margin-bottom: 10px; color: #38bdf8; }
+    .card p { color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; font-size: 0.95rem; }
+    .question { font-size: 1.1rem; font-weight: 700; color: #fff; margin: 14px 0; }
     input[type="text"] {
-      flex: 1 1 220px;
+      width: 100%;
       padding: 12px 14px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.4);
-      background: #0d1326;
-      color: var(--text);
+      border: 1px solid #475569;
+      background: #0b1020;
+      color: #fff;
       font-size: 1rem;
+      margin-bottom: 12px;
     }
-    button { padding: 12px 18px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
-    .btn-primary { background: var(--accent); color: #061326; }
-    .btn-hint { background: #334155; color: var(--text); }
-    .btn-link {
-      display: inline-block;
-      margin-top: 14px;
-      padding: 12px 18px;
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn-link {
+      padding: 11px 16px;
       border-radius: 10px;
-      background: var(--ok);
-      color: #052e16;
+      border: none;
       font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
       text-decoration: none;
+      display: inline-block;
     }
-    .msg { margin-top: 12px; min-height: 24px; font-size: 0.95rem; }
+    .btn-primary { background: #38bdf8; color: #061326; }
+    .btn-hint { background: #334155; color: #f1f5f9; }
+    .btn-close { background: #475569; color: #fff; margin-left: auto; }
+    .btn-ok { background: #22c55e; color: #052e16; }
+    #quizMsg { margin-top: 10px; min-height: 22px; font-size: 0.92rem; }
     .ok { color: #4ade80; }
     .err { color: #f87171; }
     .hint { color: #fbbf24; }
-    .ending { text-align: center; padding: 12px 0; }
-    .code {
-      display: inline-block;
-      margin: 12px 0;
-      padding: 10px 20px;
-      border-radius: 10px;
-      background: #0d1326;
-      border: 1px dashed var(--ok);
-      font-size: 1.3rem;
-      letter-spacing: 2px;
+    .controls-guide {
+      position: fixed;
+      bottom: 16px; left: 16px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 6px 12px;
+      border-radius: 8px;
+      z-index: 10;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>🌙 새벽 04:00 학교 탈출 (중국어 방탈출 · 10문제)</h1>
-      <p class="sub">
-        7개 공간을 돌며 총 10개의 자물쇠를 풀어 보세요. 정답은 한국어나 숫자로 입력합니다.
-      </p>
-      <div class="hud">
-        <span class="pill" id="progressPill">해제: 0 / 10</span>
-        <span class="pill" id="timerPill">경과: 00:00</span>
-      </div>
-    </header>
-
-    <div class="map" id="map"></div>
-    <main class="panel" id="panel"></main>
+  <div id="crosshair"></div>
+  <div id="hud">
+    <div class="pill" id="progressPill">해제된 자물쇠: 0 / 10</div>
+    <div class="pill" id="timerPill">경과 시간: 00:00</div>
   </div>
-
-  <script>
-    const STAGES = [
-      {
-        room: "교실 ①",
-        story: "칠판 위 국기 그림 옆에 첫 번째 자물쇠가 걸려 있다.",
-        question: "[1/10] 별 다섯 개가 달린 붉은 깃발(4글자)",
-        answers: ["오성홍기"],
-        hint: "중국 국기의 이름입니다."
-      },
-      {
-        room: "과학실",
-        story: "실험대 위 성조 그래프 중 ∨ 모양 곡선만 빛난다.",
-        question: "[2/10] 낮게 내려갔다 올라가는 성조는 제몇 성일까요? (숫자)",
-        answers: ["3", "3성", "제3성", "삼", "삼성", "제삼성"],
-        hint: "1~4성 중 세 번째 성조예요."
-      },
-      {
-        room: "급식실 ①",
-        story: "식판 아래 메모에 'mǎ là tàng'이 적혀 있다.",
-        question: "[3/10] 얼얼하고 매운 중국 국물 요리(3글자)",
-        answers: ["마라탕"],
-        hint: "학습지 발음 연습 첫머리에 나오는 메뉴입니다."
-      },
-      {
-        room: "음악실",
-        story: "악보 옆에 'xièxie'에 대한 응답 메모가 붙어 있다.",
-        question: "[4/10] 감사 인사에 답할 때 쓰는 말(예: 천만에요)",
-        answers: ["천만에요", "별말씀을", "괜찮아", "괜찮아요", "사양마세요"],
-        hint: "부담 갖지 말라는 뜻의 한국어 표현을 적어 보세요."
-      },
-      {
-        room: "미술실",
-        story: "캔버스에 'Wǒ shì Hánguó rén.' 문장이 적혀 있다.",
-        question: "[5/10] 이 문장에서 국적을 나타내는 말(3글자)",
-        answers: ["한국인"],
-        hint: "Hánguó rén의 뜻입니다."
-      },
-      {
-        room: "강당 ①",
-        story: "조명 제어판에 'shéi' 자물쇠가 걸려 있다.",
-        question: "[6/10] 사람을 물을 때 쓰는 의문사(2글자)",
-        answers: ["누구"],
-        hint: "Tā shì shéi? (그는 ___이니?)"
-      },
-      {
-        room: "화장실",
-        story: "거울 옆 달력에 'xīngqīrì'가 흐릿하게 보인다.",
-        question: "[7/10] 이 병음이 뜻하는 요일(3글자)",
-        answers: ["일요일"],
-        hint: "xīngqītiān과 같은 뜻입니다."
-      },
-      {
-        room: "교실 ②",
-        story: "교탁 서랍 안쪽에 지도 조각이 끼어 있다. 수도 이름이 빠져 있다.",
-        question: "[8/10] 중국의 수도 이름(3글자)",
-        answers: ["베이징"],
-        hint: "전통과 현대가 공존하는 도시입니다."
-      },
-      {
-        room: "급식실 ②",
-        story: "냉장고 자물쇠에 'bā + jiǔ'라는 숫자 메모가 붙어 있다.",
-        question: "[9/10] bā와 jiǔ가 뜻하는 숫자의 합(숫자)",
-        answers: ["17", "십칠"],
-        hint: "8 + 9를 계산해 보세요."
-      },
-      {
-        room: "강당 ②",
-        story: "비상구 안내 방송 장치 앞에 'dàjiā'라고 적힌 마지막 버튼이 있다.",
-        question: "[10/10] dàjiā가 뜻하는 말(3글자)",
-        answers: ["여러분"],
-        hint: "선생님이 수업 시작할 때 부르는 호칭입니다."
-      }
-    ];
-
-    function normalizeAnswer(str) {
-      return str
-        .replace(/\s+/g, "")
-        .replace(/^(제)/, "")
-        .replace(/성$/, "")
-        .toLowerCase()
-        .trim();
-    }
-
-    const state = { current: 0, cleared: Array(STAGES.length).fill(false), seconds: 0 };
-    const mapEl = document.getElementById("map");
-    const panelEl = document.getElementById("panel");
-    const progressEl = document.getElementById("progressPill");
-    const timerEl = document.getElementById("timerPill");
-
-    setInterval(() => {
-      if (!state.cleared.every(Boolean)) {
-        state.seconds += 1;
-        const m = String(Math.floor(state.seconds / 60)).padStart(2, "0");
-        const s = String(state.seconds % 60).padStart(2, "0");
-        timerEl.textContent = `경과: ${m}:${s}`;
-      }
-    }, 1000);
-
-    function renderMap() {
-      mapEl.innerHTML = "";
-      STAGES.forEach((st, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "room-btn" +
-          (idx === state.current ? " active" : "") +
-          (state.cleared[idx] ? " cleared" : "");
-        btn.textContent = `${state.cleared[idx] ? "🔓" : "🔒"} ${st.room}`;
-        btn.onclick = () => { state.current = idx; render(); };
-        mapEl.appendChild(btn);
-      });
-      progressEl.textContent = `해제: ${state.cleared.filter(Boolean).length} / ${STAGES.length}`;
-    }
-
-    function renderEnding() {
-      const m = String(Math.floor(state.seconds / 60)).padStart(2, "0");
-      const s = String(state.seconds % 60).padStart(2, "0");
-      panelEl.innerHTML = `
-        <div class="ending">
-          <div class="room-tag">ESCAPED</div>
-          <h2>🌅 새벽 학교 탈출 성공!</h2>
-          <p class="story">10개의 자물쇠를 모두 풀었습니다. (기록: ${m}:${s})</p>
-          <div class="code">ESCAPE-10OK</div>
-          <a class="btn-link" href="https://script.google.com/macros/s/AKfycbxDw4ui22Eelm0quVrsA1amANf_uDevHvBDqKia3rkFf2cbv1jiFH7Lu-M3E-E7nfMl/exec" target="_blank" rel="noopener">
-            제출 페이지 열기
-          </a>
-        </div>
-      `;
-    }
-
-    function render() {
-      renderMap();
-      if (state.cleared.every(Boolean)) { renderEnding(); return; }
-      const st = STAGES[state.current];
-      panelEl.innerHTML = `
-        <div class="room-tag">현재 위치: ${st.room}</div>
-        <p class="story">${st.story}</p>
-        <div class="question">${st.question}</div>
-        <div class="row">
-          <input id="answerInput" type="text" placeholder="정답 입력 (한국어 또는 숫자)" autocomplete="off" />
-          <button class="btn-primary" id="checkBtn">자물쇠 해제</button>
-          <button class="btn-hint" id="hintBtn">힌트</button>
-        </div>
-        <div class="msg" id="msg"></div>
-      `;
-      const input = document.getElementById("answerInput");
-      const msg = document.getElementById("msg");
-      const check = () => {
-        const raw = input.value.trim();
-        if (!raw) return;
-        const norm = normalizeAnswer(raw);
-        const matched = st.answers.some(a => normalizeAnswer(a) === norm);
-        if (matched) {
-          state.cleared[state.current] = true;
-          msg.className = "msg ok";
-          msg.textContent = `정답! ${st.room} 문이 열렸습니다.`;
-          const next = state.cleared.findIndex(v => !v);
-          setTimeout(() => { if (next !== -1) state.current = next; render(); }, 650);
-        } else {
-          msg.className = "msg err";
-          msg.textContent = "정답이 아닙니다. 힌트를 확인해 보세요.";
-        }
-      };
-      document.getElementById("checkBtn").onclick = check;
-      input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
-      document.getElementById("hintBtn").onclick = () => {
-        msg.className = "msg hint";
-        msg.textContent = "힌트: " + st.hint;
-      };
-      input.focus();
-    }
-
-    render();
-  </script>
-</body>
-</html>
+  <div id="interactPrompt"></div>
+  <div class="controls-guide">이동: W A S D · 시점: 마우스 · 자물쇠 열기: E ·
