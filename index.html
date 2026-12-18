@@ -13,6 +13,13 @@
       color: #f1f5f9;
       user-select: none;
     }
+    canvas#view {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
     #crosshair {
       position: fixed;
       top: 50%; left: 50%;
@@ -45,6 +52,7 @@
       transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.95);
       border: 1px solid #38bdf8;
+      color: #f8fafc;
       padding: 12px 22px;
       border-radius: 12px;
       font-size: 1rem;
@@ -53,16 +61,16 @@
       cursor: pointer;
       z-index: 15;
     }
-    #startOverlay, #quizModal, #endModal, #errBox {
+    #startOverlay, #quizModal, #endModal {
       position: fixed;
       inset: 0;
-      background: rgba(7, 11, 20, 0.85);
+      background: rgba(7, 11, 20, 0.84);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 30;
     }
-    #quizModal, #endModal, #errBox { display: none; }
+    #quizModal, #endModal { display: none; }
     .card {
       width: min(92vw, 490px);
       background: #141c33;
@@ -85,7 +93,7 @@
       margin-bottom: 12px;
     }
     .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    button, .btn-link {
+    button, .btn-ok {
       padding: 11px 16px;
       border-radius: 10px;
       border: none;
@@ -116,22 +124,23 @@
   </style>
 </head>
 <body>
+  <canvas id="view"></canvas>
   <div id="crosshair"></div>
   <div id="hud">
     <div class="pill" id="progressPill">해제된 자물쇠: 0 / 10</div>
     <div class="pill" id="timerPill">경과 시간: 00:00</div>
   </div>
   <button id="interactPrompt" type="button"></button>
-  <div class="controls-guide">이동: W A S D (또는 방향키) · 시점: 마우스 드래그/잠금 · 열기: E 또는 버튼 클릭</div>
+  <div class="controls-guide">이동: W A S D (방향키) · 시점: 마우스 드래그/잠금 · 열기: E 또는 버튼 클릭</div>
 
   <div id="startOverlay">
     <div class="card" style="text-align:center;">
       <h2>🌙 새벽 04:00 학교 3D 탈출</h2>
       <p>
-        복도와 각 구역을 걸어 다니며 빛나는 <b>10개의 중국어 자물쇠</b>를 모두 풀어 보세요.
+        새벽 복도와 구역을 걸어 다니며 빛나는 <b>10개의 중국어 자물쇠</b>를 모두 풀어 보세요.
       </p>
       <p style="font-size:0.86rem; color:#94a3b8;">
-        마우스 잠금이 막히는 환경에서도 <b>마우스 드래그</b>로 시점을 돌릴 수 있습니다.
+        <b>W A S D</b>로 이동하고, 화면을 <b>드래그</b>하거나 마우스 잠금으로 둘러보세요.
       </p>
       <button class="btn-primary" id="startBtn" type="button">탐색 시작하기</button>
     </div>
@@ -165,24 +174,11 @@
     </div>
   </div>
 
-  <div id="errBox">
-    <div class="card">
-      <h2>3D 로딩 오류</h2>
-      <p id="errText">브라우저에서 Three.js를 불러오지 못했습니다. 네트워크나 광고차단기를 확인해 주세요.</p>
-    </div>
-  </div>
-
-  <script type="module">
-    let THREE;
-    try {
-      THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
-    } catch (e) {
-      document.getElementById("startOverlay").style.display = "none";
-      document.getElementById("errBox").style.display = "flex";
-      document.getElementById("errText").textContent = "Three.js 모듈 로드 실패: " + e.message;
-      throw e;
-    }
-
+  <script>
     const STAGES = [
-      { id: 0, room: "교실 ①", x: -8, z: 14, story: "칠판 위 국기 그림 옆에서 빛나는 자물쇠를 발견했다.", question: "[1/10] 별 다섯 개가 달린 붉은 깃발(4글자)", answers: ["오성홍기"], hint: "중국 국기의 이름입니다." },
-      { id: 1, room: "과학실", x: 8, z: 14, story: "실험대 위 성조 그래프 중 ∨ 모양 곡선만 빛난다.", question: "[2/10] 낮게 내려갔다 올라
+      { id: 0, room: "교실 ①", x: -7, z: 13, story: "칠판 위 국기 그림 옆에서 빛나는 자물쇠를 발견했다.", question: "[1/10] 별 다섯 개가 달린 붉은 깃발(4글자)", answers: ["오성홍기"], hint: "중국 국기의 이름입니다." },
+      { id: 1, room: "과학실", x: 7, z: 13, story: "실험대 위 성조 그래프 중 ∨ 모양 곡선만 빛난다.", question: "[2/10] 낮게 내려갔다 올라가는 성조는 제몇 성일까요? (숫자)", answers: ["3", "3성", "제3성", "삼", "삼성"], hint: "1~4성 중 세 번째 성조예요." },
+      { id: 2, room: "급식실 ①", x: -7, z: 6, story: "식판 아래 메모에 'mǎ là tàng'이 적혀 있다.", question: "[3/10] 얼얼하고 매운 중국 국물 요리(3글자)", answers: ["마라탕"], hint: "학습지 발음 연습에 나오는 메뉴입니다." },
+      { id: 3, room: "음악실", x: 7, z: 6, story: "피아노 옆에 'xièxie'에 대한 응답 메모가 붙어 있다.", question: "[4/10] 감사 인사에 답할 때 쓰는 말(예: 천만에요)", answers: ["천만에요", "별말씀을", "괜찮아", "괜찮아요", "사양마세요"], hint: "부담 갖지 말라는 뜻의 한국어 표현." },
+      { id: 4, room: "미술실", x: -7, z: -1, story: "캔버스에 'Wǒ shì Hánguó rén.' 문장이 적혀 있다.", question: "[5/10] 이 문장에서 국적을 나타내는 말(3글자)", answers: ["한국인"], hint: "Hánguó rén의 뜻입니다." },
+      { id: 5, room:
